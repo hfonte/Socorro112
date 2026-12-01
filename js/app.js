@@ -1,13 +1,12 @@
 // LÓGICA PRINCIPAL DA APLICAÇÃO CUIDAR EM EMERGÊNCIA & GUIA PRÁTICO DE PRIMEIROS SOCORROS (ERC 2025)
-const APP_VERSION = '60';
+const APP_VERSION = '61';
 const APP_VERSION_DATE = '01/12/2026';
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyCWoOfpomIn5bt5LcFtCTKHvCmXtMATZF0',
   projectId: 'formar112',
   appId: '1:836154990833:web:deef34b9f95444f3358950'
 };
-// Opcional: cole aqui o URL da Web App do Google Apps Script para receber aviso automático por email
-const FEEDBACK_EMAIL_WEBHOOK_URL = '';
+const FEEDBACK_EMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyPcBq8h1QmIAMCA2uc8OIPCL8pqpCrcuW17lnXAf7YzyoinDsnxonYqgrdZWkUJMGD/exec';
 let swRegistrationRef = null;
 
 document.addEventListener('DOMContentLoaded', () => {
