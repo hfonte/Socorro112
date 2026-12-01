@@ -965,3 +965,19 @@ body {
   font-size: 16px;
   line-height: 1.7;
 }
+
+/* BLINDAGEM ADSENSE: IMPEDIR AUTO-ADS NO ECRÃ DE EMERGÊNCIA E BARRAS LATERAIS NO PC */
+body {
+  overflow-x: hidden !important;
+}
+
+.google-anno-skip .google-auto-placed,
+body:not(.mode-training) .google-auto-placed,
+body:not(.mode-training) ins.adsbygoogle:not(.adsense-training-ins) {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}

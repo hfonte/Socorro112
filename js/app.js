@@ -1,11 +1,13 @@
 // LÓGICA PRINCIPAL DA APLICAÇÃO CUIDAR EM EMERGÊNCIA & GUIA PRÁTICO DE PRIMEIROS SOCORROS (ERC 2025)
-const APP_VERSION = '59';
-const APP_VERSION_DATE = '23/11/2026';
+const APP_VERSION = '60';
+const APP_VERSION_DATE = '01/12/2026';
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyCWoOfpomIn5bt5LcFtCTKHvCmXtMATZF0',
   projectId: 'formar112',
   appId: '1:836154990833:web:deef34b9f95444f3358950'
 };
+// Opcional: cole aqui o URL da Web App do Google Apps Script para receber aviso automático por email
+const FEEDBACK_EMAIL_WEBHOOK_URL = '';
 let swRegistrationRef = null;
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -128,6 +130,8 @@ document.addEventListener('DOMContentLoaded', () => {
       target.classList.add('active');
       AppState.currentScreen = screenId;
     }
+
+    document.body.classList.toggle('mode-training', screenId === 'screen-learning-hub');
 
     document.querySelectorAll('.nav-item').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.target === screenId);
@@ -4206,28 +4210,41 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem(FEEDBACK_KEY, JSON.stringify(payload));
         markTrainingCompleted('evaluation_submitted');
 
-        // Gravação direta no Cloud Firestore (REST API segura sem inflar bundle offline)
+        // Gravação direta no Cloud Firestore (:commit com REQUEST_TIME para validar regra server timestamp)
         (async () => {
           try {
-            const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/feedbacks?key=${FIREBASE_CONFIG.apiKey}`;
-            const firestoreDoc = {
-              fields: {
-                pedagogical: { integerValue: String(ped) },
-                tech: { integerValue: String(tech) },
-                cognitive: { integerValue: String(cog) },
-                psychological: { integerValue: String(psy) },
-                avg: { doubleValue: avg },
-                role: { stringValue: role },
-                comment: { stringValue: comment },
-                version: { stringValue: APP_VERSION },
-                createdAt: { timestampValue: new Date().toISOString() },
-                userAgent: { stringValue: (navigator.userAgent || '').slice(0, 250) }
-              }
+            const docId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+              ? crypto.randomUUID()
+              : `fb_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+            const commitUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents:commit?key=${FIREBASE_CONFIG.apiKey}`;
+            const commitBody = {
+              writes: [
+                {
+                  update: {
+                    name: `projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/feedbacks/${docId}`,
+                    fields: {
+                      pedagogical: { integerValue: String(ped) },
+                      tech: { integerValue: String(tech) },
+                      cognitive: { integerValue: String(cog) },
+                      psychological: { integerValue: String(psy) },
+                      avg: { doubleValue: avg },
+                      role: { stringValue: role },
+                      comment: { stringValue: comment },
+                      version: { stringValue: APP_VERSION },
+                      userAgent: { stringValue: (navigator.userAgent || '').slice(0, 250) }
+                    }
+                  },
+                  currentDocument: { exists: false },
+                  updateTransforms: [
+                    { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }
+                  ]
+                }
+              ]
             };
-            const fResp = await fetch(firestoreUrl, {
+            const fResp = await fetch(commitUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(firestoreDoc)
+              body: JSON.stringify(commitBody)
             });
             if (fResp.ok) {
               const statusTxt = document.getElementById('training-feedback-cloud-status');
@@ -4238,6 +4255,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           } catch (e) {
             console.warn('Envio secundário Firestore offline ou falhou:', e);
+          }
+
+          if (FEEDBACK_EMAIL_WEBHOOK_URL) {
+            try {
+              await fetch(FEEDBACK_EMAIL_WEBHOOK_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+              });
+            } catch (_) {}
           }
         })();
 
